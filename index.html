@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse Coverage — Costco Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1e24;
+    --panel: #23272f;
+    --panel-raised: #2b303a;
+    --line: #383e4a;
+    --amber: #e8a33d;
+    --amber-dim: #b97f2c;
+    --teal: #4fb0a5;
+    --text: #f1efe9;
+    --muted: #8b92a0;
+    --danger: #c9635a;
+    --ok: #6fae6a;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 1px dashed var(--line);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 28px;
+    margin: 0;
+    line-height: 1.1;
+  }
+
+  .manifest-id {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 32px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 6px;
+    background: repeating-linear-gradient(45deg, var(--amber), var(--amber) 6px, var(--amber-dim) 6px, var(--amber-dim) 12px);
+  }
+
+  .pct-block { font-family: 'Oswald', sans-serif; font-weight: 700; line-height: 0.95; }
+  .pct-number { font-size: 64px; color: var(--amber); }
+  .pct-number span { font-size: 32px; }
+  .pct-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; color: var(--muted); margin-top: 8px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  .hero-stats { display: flex; gap: 28px; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; }
+  .stat-value { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+  .pallet-section, .add-panel, .log-section, .browse-section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 24px;
+  }
+  .pallet-section { padding: 22px 24px 24px; }
+  .add-panel { padding: 20px 24px 24px; }
+  .log-section { padding: 20px 24px 8px; }
+  .browse-section { padding: 20px 24px 24px; }
+
+  .browse-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .browse-controls select { max-width: 260px; }
+  .browse-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .browse-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .browse-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .browse-item:hover { border-color: var(--amber); }
+  .browse-item .bi-name { font-weight: 500; }
+  .browse-item .bi-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .browse-item.logged {
+    border-color: rgba(111,174,106,0.4);
+    background: rgba(111,174,106,0.08);
+  }
+  .browse-item.logged .bi-num { color: var(--ok); }
+
+  .browse-placeholder {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 14px;
+  }
+
+  .section-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--muted); margin: 0 0 14px; display: flex; justify-content: space-between;
+  }
+
+  .pallet-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+  .cell {
+    aspect-ratio: 1; border-radius: 2px; background: var(--panel-raised);
+    border: 1px solid var(--line); transition: background 0.25s ease;
+  }
+  .cell.filled { background: var(--amber); border-color: var(--amber-dim); }
+  .pallet-caption { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--muted); margin-top: 12px; }
+
+  /* ---- Search/select autocomplete ---- */
+  .search-wrap { position: relative; }
+
+  .add-row {
+    display: grid;
+    grid-template-columns: 1.6fr 0.7fr auto;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .add-row { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; }
+  }
+
+  input, select {
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    width: 100%;
+  }
+
+  input::placeholder { color: var(--muted); }
+  input:focus, select:focus { outline: none; border-color: var(--amber); }
+
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 20;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    display: none;
+  }
+  .dropdown.open { display: block; }
+
+  .dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover, .dropdown-item.active { background: rgba(232,163,61,0.14); }
+  .dropdown-item .dd-name { font-weight: 500; }
+  .dropdown-item .dd-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .dropdown-empty {
+    padding: 12px; font-size: 12.5px; color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .selected-chip {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: rgba(111,174,106,0.12);
+    border: 1px solid rgba(111,174,106,0.35);
+    border-radius: 3px;
+    font-size: 12.5px;
+    color: var(--ok);
+  }
+  .selected-chip.show { display: inline-flex; }
+  .selected-chip .clear-chip {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 0 2px;
+  }
+  .selected-chip .clear-chip:hover { color: var(--danger); }
+
+  .validation-note {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(201,99,90,0.1);
+    border: 1px solid rgba(201,99,90,0.3);
+    border-radius: 3px;
+    font-size: 12px;
+    color: #e0958d;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .validation-note.show { display: block; }
+  .validation-note .suggestions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .suggestion-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--teal);
+    padding: 4px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .suggestion-btn:hover { border-color: var(--teal); }
+
+  button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    border: none;
+    border-radius: 3px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.05s ease;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-add { background: var(--amber); color: #1b1e24; white-space: nowrap; }
+  .btn-add:hover { filter: brightness(1.08); }
+
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .date-row input[type=date] { max-width: 180px; }
+  .date-row label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+  }
+
+  .settings-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);
+    flex-wrap: wrap;
+  }
+  .settings-row label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .settings-row input { width: 90px; }
+
+  .log-entry {
+    display: grid;
+    grid-template-columns: 24px 1fr auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-index { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--amber-dim); }
+  .log-name { font-weight: 500; font-size: 14px; }
+  .log-state {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--teal);
+    background: rgba(79,176,165,0.12); padding: 3px 8px; border-radius: 3px; justify-self: start;
+  }
+  .log-badge {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    padding: 3px 7px; border-radius: 3px; justify-self: start; white-space: nowrap;
+  }
+  .log-badge.matched { color: var(--ok); background: rgba(111,174,106,0.12); }
+  .log-badge.unverified { color: var(--muted); background: rgba(139,146,160,0.12); }
+  .log-date { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); }
+  .log-delete { background: none; color: var(--muted); font-size: 14px; padding: 4px 8px; }
+  .log-delete:hover { color: var(--danger); }
+
+  .empty-state {
+    padding: 30px 0 24px; text-align: center; color: var(--muted);
+    font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">Personal Coverage Log</p>
+      <h1>Warehouse Tracker</h1>
+    </div>
+    <div class="manifest-id" id="today-date"></div>
+  </header>
+
+  <div class="hero">
+    <div class="pct-block">
+      <div class="pct-number" id="pct-display">0<span>%</span></div>
+      <div class="pct-sub">of network visited</div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-value" id="visited-count">0</div>
+        <div class="stat-label">Visited</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="total-count">640</div>
+        <div class="stat-label">US Total</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="states-count">0</div>
+        <div class="stat-label">States Covered</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pallet-section">
+    <p class="section-title"><span>Coverage Grid</span><span id="grid-pct-label">0.0%</span></p>
+    <div class="pallet-grid" id="pallet-grid"></div>
+    <p class="pallet-caption">Each cell = 1% of the US network. Filled cells track your share.</p>
+  </div>
+
+  <div class="add-panel">
+    <p class="section-title"><span>Log a Warehouse</span></p>
+    <div class="add-row">
+      <div class="search-wrap">
+        <input type="text" id="input-search" placeholder="Search the warehouse directory (e.g. Longmont, or CO)" autocomplete="off">
+        <div class="dropdown" id="dropdown"></div>
+      </div>
+      <input type="text" id="input-state" placeholder="State" maxlength="2" style="text-transform:uppercase">
+      <button class="btn-add" id="btn-add">Add</button>
+    </div>
+    <div class="selected-chip" id="selected-chip">
+      <span>✓</span><span id="selected-chip-text"></span>
+      <span class="clear-chip" id="clear-chip" title="Clear selection">✕</span>
+    </div>
+    <div class="validation-note" id="validation-note">
+      <div id="validation-text"></div>
+      <div class="suggestions" id="validation-suggestions"></div>
+      <div class="suggestions" style="margin-top:8px">
+        <button type="button" class="suggestion-btn" id="btn-log-anyway" style="color:var(--danger)">Log it anyway, unverified</button>
+      </div>
+    </div>
+    <div class="date-row">
+      <label for="input-date">Visited</label>
+      <input type="date" id="input-date">
+    </div>
+    <div class="settings-row">
+      <label for="input-total">US warehouse total</label>
+      <input type="number" id="input-total" value="640">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted)">— defaults to the bundled directory count; edit as Costco opens new locations</span>
+    </div>
+    <div class="settings-row">
+      <button type="button" class="suggestion-btn" id="btn-export">⬇ Export log (.json)</button>
+      <button type="button" class="suggestion-btn" id="btn-import">⬆ Import log (.json)</button>
+      <input type="file" id="file-import" accept="application/json" style="display:none">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted)">— your log lives in this browser only; export to back it up or move it to another device</span>
+    </div>
+  </div>
+
+  <div class="browse-section">
+    <p class="section-title"><span>Browse by State</span><span class="browse-count" id="browse-count"></span></p>
+    <div class="browse-controls">
+      <select id="state-browse-select">
+        <option value="">Choose a state…</option>
+      </select>
+    </div>
+    <div class="browse-grid" id="browse-grid"></div>
+    <p class="browse-placeholder" id="browse-placeholder">Pick a state to see every warehouse in it — click one to fill in the log form above.</p>
+  </div>
+
+  <div class="log-section">
+    <p class="section-title"><span>Visit Log</span><span id="log-count-label"></span></p>
+
+    <div id="log-list">
+      <div class="empty-state">Loading your log…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Embedded snapshot of the current US Costco warehouse directory (name, state, store #).
+// Bundled so search/select and validation work without a network call.
+const COSTCO_US = [{"n":"Anchorage","s":"AK","num":"10"},{"n":"Anchorage Bus Ctr","s":"AK","num":"1661"},{"n":"NE Anchorage","s":"AK","num":"63"},{"n":"Fairbanks","s":"AK","num":"1342"},{"n":"Juneau","s":"AK","num":"107"},{"n":"Hoover","s":"AL","num":"362"},{"n":"Huntsville","s":"AL","num":"356"},{"n":"Madison","s":"AL","num":"1712"},{"n":"Mobile","s":"AL","num":"1192"},{"n":"Montgomery","s":"AL","num":"1009"},{"n":"Little Rock","s":"AR","num":"1442"},{"n":"Avondale","s":"AZ","num":"691"},{"n":"Buckeye","s":"AZ","num":"1653"},{"n":"Chandler","s":"AZ","num":"736"},{"n":"Gilbert","s":"AZ","num":"481"},{"n":"SE Gilbert","s":"AZ","num":"644"},{"n":"Glendale","s":"AZ","num":"674"},{"n":"Mesa","s":"AZ","num":"1028"},{"n":"Cave Creek","s":"AZ","num":"738"},{"n":"N Phoenix","s":"AZ","num":"490"},{"n":"Paradise Valley","s":"AZ","num":"1058"},{"n":"Phoenix Bus Ctr","s":"AZ","num":"827"},{"n":"Thomas Road","s":"AZ","num":"465"},{"n":"Prescott","s":"AZ","num":"466"},{"n":"Queen Creek","s":"AZ","num":"1620"},{"n":"Scottsdale","s":"AZ","num":"427"},{"n":"Surprise","s":"AZ","num":"1375"},{"n":"Tempe","s":"AZ","num":"436"},{"n":"NW Tucson","s":"AZ","num":"431"},{"n":"SW Tucson","s":"AZ","num":"1079"},{"n":"Tucson","s":"AZ","num":"407"},{"n":"Alhambra","s":"CA","num":"428"},{"n":"Antioch","s":"CA","num":"1002"},{"n":"Azusa","s":"CA","num":"412"},{"n":"Bakersfield","s":"CA","num":"688"},{"n":"SW Bakersfield","s":"CA","num":"643"},{"n":"Brentwood CA","s":"CA","num":"1662"},{"n":"Burbank","s":"CA","num":"677"},{"n":"Carlsbad","s":"CA","num":"462"},{"n":"Chico","s":"CA","num":"1011"},{"n":"Chino Hills","s":"CA","num":"473"},{"n":"Chula Vista","s":"CA","num":"781"},{"n":"Rancho Del Rey","s":"CA","num":"460"},{"n":"Citrus Heights","s":"CA","num":"771"},{"n":"City Of Industry","s":"CA","num":"679"},{"n":"Clovis","s":"CA","num":"1360"},{"n":"Commerce Bus Ctr","s":"CA","num":"569"},{"n":"Concord","s":"CA","num":"663"},{"n":"Corona","s":"CA","num":"432"},{"n":"Cypress CA","s":"CA","num":"748"},{"n":"Danville","s":"CA","num":"21"},{"n":"Eastvale","s":"CA","num":"1317"},{"n":"El Centro","s":"CA","num":"121"},{"n":"Elk Grove","s":"CA","num":"1274"},{"n":"Eureka","s":"CA","num":"125"},{"n":"Fairfield","s":"CA","num":"453"},{"n":"Folsom","s":"CA","num":"765"},{"n":"Fontana","s":"CA","num":"627"},{"n":"Foster City","s":"CA","num":"147"},{"n":"Fountain Valley","s":"CA","num":"411"},{"n":"Fremont","s":"CA","num":"778"},{"n":"Fresno","s":"CA","num":"31"},{"n":"N Fresno","s":"CA","num":"657"},{"n":"Fullerton","s":"CA","num":"418"},{"n":"Garden Grove","s":"CA","num":"126"},{"n":"Gilroy","s":"CA","num":"760"},{"n":"Goleta","s":"CA","num":"474"},{"n":"Hanford","s":"CA","num":"1244"},{"n":"Hawthorne","s":"CA","num":"671"},{"n":"Hawthorne Bus Ctr","s":"CA","num":"564"},{"n":"Hayward","s":"CA","num":"1061"},{"n":"Hayward Bus Ctr","s":"CA","num":"823"},{"n":"Highland","s":"CA","num":"1715"},{"n":"Huntington Beach","s":"CA","num":"1110"},{"n":"Inglewood","s":"CA","num":"769"},{"n":"Irvine","s":"CA","num":"454"},{"n":"Laguna Marketplace","s":"CA","num":"690"},{"n":"Laguna Niguel","s":"CA","num":"28"},{"n":"La Habra","s":"CA","num":"777"},{"n":"Lake Elsinore","s":"CA","num":"746"},{"n":"Lakewood","s":"CA","num":"1050"},{"n":"La Mesa","s":"CA","num":"469"},{"n":"Lancaster CA","s":"CA","num":"762"},{"n":"La Quinta","s":"CA","num":"638"},{"n":"Marysville CA","s":"CA","num":"1658"},{"n":"Livermore","s":"CA","num":"146"},{"n":"Lodi","s":"CA","num":"1091"},{"n":"Loomis","s":"CA","num":"1371"},{"n":"Los Feliz","s":"CA","num":"130"},{"n":"Manteca","s":"CA","num":"1031"},{"n":"Culver City","s":"CA","num":"479"},{"n":"Merced","s":"CA","num":"142"},{"n":"Modesto","s":"CA","num":"661"},{"n":"Montclair","s":"CA","num":"686"},{"n":"Monterey Park","s":"CA","num":"1318"},{"n":"Moreno Valley","s":"CA","num":"455"},{"n":"Mountain View","s":"CA","num":"143"},{"n":"Murrieta","s":"CA","num":"1390"},{"n":"Napa","s":"CA","num":"1679"},{"n":"Newark","s":"CA","num":"1660"},{"n":"Burbank Bus Ctr","s":"CA","num":"653"},{"n":"Northridge","s":"CA","num":"437"},{"n":"Norwalk CA","s":"CA","num":"410"},{"n":"Novato","s":"CA","num":"141"},{"n":"Ontario Bus Ctr","s":"CA","num":"947"},{"n":"Oxnard","s":"CA","num":"420"},{"n":"Pacoima","s":"CA","num":"1071"},{"n":"Palm Desert","s":"CA","num":"441"},{"n":"Pleasanton","s":"CA","num":"1341"},{"n":"Poway","s":"CA","num":"775"},{"n":"Rancho Cordova","s":"CA","num":"438"},{"n":"Rancho Cucamonga","s":"CA","num":"678"},{"n":"Redding","s":"CA","num":"1445"},{"n":"Redwood City","s":"CA","num":"1042"},{"n":"Richmond CA","s":"CA","num":"482"},{"n":"Riverbank","s":"CA","num":"1683"},{"n":"Rohnert Park","s":"CA","num":"659"},{"n":"Roseville CA","s":"CA","num":"29"},{"n":"W Roseville CA","s":"CA","num":"1702"},{"n":"Cal Expo (Sacramento)","s":"CA","num":"471"},{"n":"Natomas","s":"CA","num":"1674"},{"n":"Sacramento","s":"CA","num":"464"},{"n":"Sacramento Bus Ctr","s":"CA","num":"893"},{"n":"Salinas","s":"CA","num":"472"},{"n":"San Bernardino","s":"CA","num":"478"},{"n":"Sand City","s":"CA","num":"131"},{"n":"Carmel Mountain","s":"CA","num":"452"},{"n":"Mission Valley","s":"CA","num":"488"},{"n":"Morena","s":"CA","num":"401"},{"n":"San Diego Bus Ctr","s":"CA","num":"578"},{"n":"SE San Diego","s":"CA","num":"483"},{"n":"San Dimas","s":"CA","num":"1015"},{"n":"San Francisco","s":"CA","num":"144"},{"n":"Almaden","s":"CA","num":"470"},{"n":"Great Oaks","s":"CA","num":"1267"},{"n":"NE San Jose","s":"CA","num":"1004"},{"n":"San Jose","s":"CA","num":"148"},{"n":"San Jose Bus Ctr","s":"CA","num":"848"},{"n":"San Juan Capistrano","s":"CA","num":"429"},{"n":"San Leandro","s":"CA","num":"118"},{"n":"San Luis Obispo","s":"CA","num":"741"},{"n":"San Marcos","s":"CA","num":"1080"},{"n":"San Marcos Bus Ctr","s":"CA","num":"1581"},{"n":"Santa Clara","s":"CA","num":"129"},{"n":"Santa Clarita","s":"CA","num":"447"},{"n":"Santa Cruz","s":"CA","num":"149"},{"n":"Santa Maria","s":"CA","num":"1275"},{"n":"Santa Rosa","s":"CA","num":"41"},{"n":"Santee","s":"CA","num":"403"},{"n":"Signal Hill","s":"CA","num":"424"},{"n":"Simi Valley","s":"CA","num":"128"},{"n":"El Camino","s":"CA","num":"475"},{"n":"S San Francisco","s":"CA","num":"422"},{"n":"S San Francisco Bus Ctr","s":"CA","num":"654"},{"n":"Stockton","s":"CA","num":"38"},{"n":"Sunnyvale","s":"CA","num":"423"},{"n":"Temecula","s":"CA","num":"491"},{"n":"Torrance","s":"CA","num":"1202"},{"n":"Tracy","s":"CA","num":"658"},{"n":"Turlock","s":"CA","num":"782"},{"n":"Tustin","s":"CA","num":"1001"},{"n":"Tustin Ranch","s":"CA","num":"122"},{"n":"Ukiah","s":"CA","num":"1297"},{"n":"Vacaville","s":"CA","num":"694"},{"n":"Vallejo","s":"CA","num":"132"},{"n":"Van Nuys","s":"CA","num":"48"},{"n":"Victorville","s":"CA","num":"1010"},{"n":"Visalia","s":"CA","num":"1017"},{"n":"Vista","s":"CA","num":"124"},{"n":"Westlake Village","s":"CA","num":"117"},{"n":"Westminster Bus Ctr","s":"CA","num":"943"},{"n":"Woodland","s":"CA","num":"1003"},{"n":"Woodland Hills","s":"CA","num":"1205"},{"n":"Yorba Linda","s":"CA","num":"445"},{"n":"Arvada","s":"CO","num":"676"},{"n":"Aurora","s":"CO","num":"439"},{"n":"E Colorado Springs","s":"CO","num":"1014"},{"n":"W Colorado Springs","s":"CO","num":"1030"},{"n":"Denver Bus Ctr","s":"CO","num":"650"},{"n":"NE Denver","s":"CO","num":"1652"},{"n":"Gypsum","s":"CO","num":"637"},{"n":"Douglas County","s":"CO","num":"468"},{"n":"SW Denver","s":"CO","num":"443"},{"n":"Longmont","s":"CO","num":"1628"},{"n":"Parker","s":"CO","num":"1022"},{"n":"Sheridan","s":"CO","num":"1027"},{"n":"Superior","s":"CO","num":"480"},{"n":"Thornton","s":"CO","num":"629"},{"n":"Timnath","s":"CO","num":"1178"},{"n":"Westminster CO","s":"CO","num":"440"},{"n":"Brookfield","s":"CT","num":"304"},{"n":"E Lyme","s":"CT","num":"1372"},{"n":"Enfield","s":"CT","num":"780"},{"n":"Milford","s":"CT","num":"312"},{"n":"New Britain","s":"CT","num":"1196"},{"n":"Norwalk CT","s":"CT","num":"324"},{"n":"South Windsor","s":"CT","num":"1493"},{"n":"Waterbury","s":"CT","num":"313"},{"n":"Washington DC","s":"DC","num":"1120"},{"n":"Christiana","s":"DE","num":"246"},{"n":"Altamonte Springs","s":"FL","num":"183"},{"n":"Boca Raton","s":"FL","num":"345"},{"n":"Bradenton","s":"FL","num":"1364"},{"n":"Brandon","s":"FL","num":"358"},{"n":"Clearwater","s":"FL","num":"336"},{"n":"Clermont","s":"FL","num":"1649"},{"n":"Coral Springs","s":"FL","num":"1323"},{"n":"Davie","s":"FL","num":"91"},{"n":"Daytona","s":"FL","num":"1681"},{"n":"Estero","s":"FL","num":"621"},{"n":"Fort Myers","s":"FL","num":"351"},{"n":"E Jacksonville","s":"FL","num":"357"},{"n":"W Jacksonville","s":"FL","num":"1294"},{"n":"Lantana","s":"FL","num":"180"},{"n":"Wesley Chapel","s":"FL","num":"1249"},{"n":"Melbourne","s":"FL","num":"1450"},{"n":"Kendall","s":"FL","num":"1023"},{"n":"Miami","s":"FL","num":"1229"},{"n":"Miami Lakes","s":"FL","num":"181"},{"n":"Naples","s":"FL","num":"354"},{"n":"N Miami","s":"FL","num":"1332"},{"n":"North Port","s":"FL","num":"1682"},{"n":"Orlando Bus Ctr","s":"FL","num":"651"},{"n":"S Orlando","s":"FL","num":"1235"},{"n":"Palm Beach Gardens","s":"FL","num":"93"},{"n":"Pembroke Pines","s":"FL","num":"742"},{"n":"Pensacola","s":"FL","num":"1779"},{"n":"Pompano","s":"FL","num":"88"},{"n":"Royal Palm Beach","s":"FL","num":"623"},{"n":"Sarasota Mall","s":"FL","num":"1123"},{"n":"St Augustine","s":"FL","num":"1615"},{"n":"Stuart","s":"FL","num":"1717"},{"n":"Tallahassee","s":"FL","num":"1026"},{"n":"W Tampa","s":"FL","num":"1262"},{"n":"The Villages","s":"FL","num":"1738"},{"n":"E Orlando","s":"FL","num":"185"},{"n":"Alpharetta","s":"GA","num":"743"},{"n":"Athens","s":"GA","num":"1621"},{"n":"Brookhaven","s":"GA","num":"1084"},{"n":"Cumberland Mall","s":"GA","num":"631"},{"n":"Perimeter","s":"GA","num":"188"},{"n":"Augusta","s":"GA","num":"1102"},{"n":"Mall Of Georgia","s":"GA","num":"366"},{"n":"Cumming","s":"GA","num":"1175"},{"n":"Dallas GA","s":"GA","num":"1389"},{"n":"Gwinnett","s":"GA","num":"187"},{"n":"Town Center","s":"GA","num":"189"},{"n":"Stockbridge","s":"GA","num":"1675"},{"n":"Morrow Bus Ctr","s":"GA","num":"579"},{"n":"Pooler","s":"GA","num":"1485"},{"n":"Fort Oglethorpe","s":"GA","num":"1083"},{"n":"Sharpsburg","s":"GA","num":"1361"},{"n":"Woodstock","s":"GA","num":"1295"},{"n":"Hawaii Kai","s":"HI","num":"120"},{"n":"Iwilei","s":"HI","num":"687"},{"n":"Maui","s":"HI","num":"119"},{"n":"Kona","s":"HI","num":"140"},{"n":"Kapolei","s":"HI","num":"1038"},{"n":"Kauai","s":"HI","num":"640"},{"n":"Waipio","s":"HI","num":"485"},{"n":"Ankeny","s":"IA","num":"1630"},{"n":"Coralville","s":"IA","num":"1111"},{"n":"Davenport","s":"IA","num":"1325"},{"n":"West Des Moines","s":"IA","num":"788"},{"n":"Boise","s":"ID","num":"761"},{"n":"Coeur D' Alene","s":"ID","num":"773"},{"n":"Idaho Falls","s":"ID","num":"1379"},{"n":"Meridian","s":"ID","num":"1343"},{"n":"Nampa","s":"ID","num":"734"},{"n":"Pocatello","s":"ID","num":"1033"},{"n":"Twin Falls","s":"ID","num":"145"},{"n":"Bloomingdale","s":"IL","num":"371"},{"n":"Bolingbrook","s":"IL","num":"1088"},{"n":"Champaign","s":"IL","num":"1384"},{"n":"Bedford Park Bus Ctr","s":"IL","num":"580"},{"n":"Chicago South Loop","s":"IL","num":"1107"},{"n":"Lincoln Park","s":"IL","num":"380"},{"n":"East Peoria","s":"IL","num":"1126"},{"n":"Glenview","s":"IL","num":"348"},{"n":"Lake In The Hills","s":"IL","num":"774"},{"n":"Lake Zurich","s":"IL","num":"378"},{"n":"Loves Park","s":"IL","num":"1353"},{"n":"Melrose Park","s":"IL","num":"1085"},{"n":"Mettawa","s":"IL","num":"1074"},{"n":"Mt Prospect","s":"IL","num":"779"},{"n":"Naperville","s":"IL","num":"342"},{"n":"NE Naperville","s":"IL","num":"1443"},{"n":"Niles","s":"IL","num":"383"},{"n":"North Riverside IL","s":"IL","num":"1153"},{"n":"Oak Brook","s":"IL","num":"388"},{"n":"Orland Park","s":"IL","num":"647"},{"n":"Plainfield","s":"IL","num":"1388"},{"n":"St Charles","s":"IL","num":"1040"},{"n":"Schaumburg","s":"IL","num":"387"},{"n":"Yorkville","s":"IL","num":"1763"},{"n":"Avon IN","s":"IN","num":"1577"},{"n":"Evansville","s":"IN","num":"1331"},{"n":"Fort Wayne","s":"IN","num":"1161"},{"n":"Mishawaka","s":"IN","num":"1183"},{"n":"Castleton","s":"IN","num":"346"},{"n":"Fortune Park","s":"IN","num":"347"},{"n":"S Indianapolis","s":"IN","num":"1227"},{"n":"Merrillville","s":"IN","num":"370"},{"n":"Noblesville","s":"IN","num":"1666"},{"n":"Lenexa","s":"KS","num":"349"},{"n":"Overland Park","s":"KS","num":"369"},{"n":"Wichita","s":"KS","num":"1200"},{"n":"Florence","s":"KY","num":"1197"},{"n":"Lexington","s":"KY","num":"1156"},{"n":"Louisville","s":"KY","num":"1238"},{"n":"NE Louisville","s":"KY","num":"634"},{"n":"Baton Rouge","s":"LA","num":"1172"},{"n":"Covington LA","s":"LA","num":"1670"},{"n":"Lafayette","s":"LA","num":"1201"},{"n":"New Orleans","s":"LA","num":"1147"},{"n":"Avon MA","s":"MA","num":"303"},{"n":"Danvers","s":"MA","num":"301"},{"n":"Dedham","s":"MA","num":"319"},{"n":"Everett MA","s":"MA","num":"333"},{"n":"Sharon","s":"MA","num":"1704"},{"n":"Waltham","s":"MA","num":"308"},{"n":"West Springfield","s":"MA","num":"302"},{"n":"White Marsh","s":"MD","num":"208"},{"n":"Beltsville","s":"MD","num":"214"},{"n":"Brandywine","s":"MD","num":"1039"},{"n":"Columbia MD","s":"MD","num":"1000"},{"n":"Frederick","s":"MD","num":"330"},{"n":"Gaithersburg","s":"MD","num":"213"},{"n":"Woodmore Towne Centre","s":"MD","num":"1078"},{"n":"Glen Burnie","s":"MD","num":"203"},{"n":"Arundel Mills","s":"MD","num":"325"},{"n":"Owings Mills","s":"MD","num":"1326"},{"n":"Wheaton","s":"MD","num":"1124"},{"n":"Scarborough ME","s":"ME","num":"1657"},{"n":"Pittsfield Township","s":"MI","num":"1106"},{"n":"Auburn Hills","s":"MI","num":"376"},{"n":"Bloomfield","s":"MI","num":"1037"},{"n":"Green Oak Township","s":"MI","num":"786"},{"n":"Commerce Township","s":"MI","num":"341"},{"n":"East Lansing","s":"MI","num":"1277"},{"n":"Genesee County","s":"MI","num":"1716"},{"n":"Fruitport","s":"MI","num":"1744"},{"n":"Grand Rapids","s":"MI","num":"784"},{"n":"Kalamazoo","s":"MI","num":"1191"},{"n":"Haggerty","s":"MI","num":"391"},{"n":"Middlebelt","s":"MI","num":"390"},{"n":"Madison Heights","s":"MI","num":"393"},{"n":"Midland","s":"MI","num":"1420"},{"n":"Roseville MI","s":"MI","num":"394"},{"n":"Lakeside","s":"MI","num":"374"},{"n":"Southfield Bus Ctr","s":"MI","num":"1663"},{"n":"Traverse City","s":"MI","num":"1279"},{"n":"Wyoming","s":"MI","num":"744"},{"n":"Baxter","s":"MN","num":"1122"},{"n":"Burnsville","s":"MN","num":"1087"},{"n":"Chaska","s":"MN","num":"1646"},{"n":"Duluth","s":"MN","num":"1422"},{"n":"Eagan","s":"MN","num":"1363"},{"n":"Eden Prairie","s":"MN","num":"783"},{"n":"Maple Grove","s":"MN","num":"648"},{"n":"Maplewood","s":"MN","num":"1021"},{"n":"Coon Rapids","s":"MN","num":"372"},{"n":"Minneapolis Bus Ctr","s":"MN","num":"652"},{"n":"Rochester MN","s":"MN","num":"1125"},{"n":"St Cloud","s":"MN","num":"1344"},{"n":"St Louis Park","s":"MN","num":"377"},{"n":"Woodbury","s":"MN","num":"1272"},{"n":"Independence","s":"MO","num":"373"},{"n":"Kansas City","s":"MO","num":"375"},{"n":"N Kansas City","s":"MO","num":"1268"},{"n":"Manchester MO","s":"MO","num":"1060"},{"n":"S St Louis","s":"MO","num":"368"},{"n":"University City","s":"MO","num":"1488"},{"n":"St Peters","s":"MO","num":"382"},{"n":"Springfield","s":"MO","num":"1486"},{"n":"St John Bus Ctr","s":"MO","num":"1665"},{"n":"Ridgeland","s":"MS","num":"1366"},{"n":"Billings","s":"MT","num":"1644"},{"n":"Bozeman","s":"MT","num":"96"},{"n":"Helena","s":"MT","num":"633"},{"n":"Kalispell","s":"MT","num":"1746"},{"n":"Missoula","s":"MT","num":"67"},{"n":"Apex","s":"NC","num":"1206"},{"n":"Charlotte","s":"NC","num":"359"},{"n":"Durham","s":"NC","num":"249"},{"n":"Greensboro","s":"NC","num":"339"},{"n":"Matthews","s":"NC","num":"367"},{"n":"Mooresville","s":"NC","num":"1333"},{"n":"Garner","s":"NC","num":"1587"},{"n":"Raleigh","s":"NC","num":"645"},{"n":"Wilmington","s":"NC","num":"635"},{"n":"Winston Salem","s":"NC","num":"361"},{"n":"Bismarck","s":"ND","num":"1380"},{"n":"West Fargo ND","s":"ND","num":"1119"},{"n":"La Vista","s":"NE","num":"1237"},{"n":"Lincoln","s":"NE","num":"1285"},{"n":"NW Omaha","s":"NE","num":"1690"},{"n":"Omaha","s":"NE","num":"1012"},{"n":"Nashua","s":"NH","num":"307"},{"n":"Bayonne","s":"NJ","num":"1334"},{"n":"Brick Township","s":"NJ","num":"739"},{"n":"Bridgewater","s":"NJ","num":"322"},{"n":"Cherry Hill","s":"NJ","num":"1415"},{"n":"Clifton","s":"NJ","num":"306"},{"n":"East Hanover","s":"NJ","num":"244"},{"n":"Edison","s":"NJ","num":"323"},{"n":"Flemington","s":"NJ","num":"1236"},{"n":"Hackensack Bus Ctr","s":"NJ","num":"729"},{"n":"Hazlet","s":"NJ","num":"222"},{"n":"Princeton","s":"NJ","num":"1199"},{"n":"Marlboro","s":"NJ","num":"1093"},{"n":"Mt Laurel","s":"NJ","num":"749"},{"n":"North Brunswick","s":"NJ","num":"1174"},{"n":"North Plainfield","s":"NJ","num":"1166"},{"n":"Ocean Township","s":"NJ","num":"329"},{"n":"Manahawkin","s":"NJ","num":"1025"},{"n":"Teterboro","s":"NJ","num":"1214"},{"n":"Union","s":"NJ","num":"320"},{"n":"Wayne","s":"NJ","num":"1177"},{"n":"Wharton","s":"NJ","num":"315"},{"n":"Albuquerque","s":"NM","num":"116"},{"n":"NW Albuquerque","s":"NM","num":"1016"},{"n":"SE Albuquerque","s":"NM","num":"667"},{"n":"Carson City","s":"NV","num":"127"},{"n":"Henderson","s":"NV","num":"673"},{"n":"SW Henderson","s":"NV","num":"1320"},{"n":"Centennial","s":"NV","num":"737"},{"n":"Las Vegas Bus Ctr","s":"NV","num":"563"},{"n":"Spring Valley","s":"NV","num":"1709"},{"n":"Summerlin","s":"NV","num":"685"},{"n":"Reno","s":"NV","num":"25"},{"n":"Sparks","s":"NV","num":"646"},{"n":"Brooklyn","s":"NY","num":"318"},{"n":"Syracuse","s":"NY","num":"1176"},{"n":"Commack","s":"NY","num":"240"},{"n":"Holbrook","s":"NY","num":"230"},{"n":"Lawrence","s":"NY","num":"310"},{"n":"Queens","s":"NY","num":"243"},{"n":"Melville","s":"NY","num":"237"},{"n":"Nanuet","s":"NY","num":"305"},{"n":"Nesconset","s":"NY","num":"206"},{"n":"New Rochelle","s":"NY","num":"241"},{"n":"Manhattan","s":"NY","num":"1062"},{"n":"Oceanside","s":"NY","num":"1215"},{"n":"Port Chester","s":"NY","num":"326"},{"n":"Rego Park","s":"NY","num":"1070"},{"n":"Riverhead","s":"NY","num":"785"},{"n":"Rochester NY","s":"NY","num":"1195"},{"n":"Staten Island","s":"NY","num":"316"},{"n":"Westbury","s":"NY","num":"226"},{"n":"Yonkers","s":"NY","num":"321"},{"n":"Avon OH","s":"OH","num":"343"},{"n":"Boston Heights","s":"OH","num":"1226"},{"n":"Centerville","s":"OH","num":"1185"},{"n":"Deerfield","s":"OH","num":"384"},{"n":"Mayfield Heights","s":"OH","num":"344"},{"n":"Columbus","s":"OH","num":"632"},{"n":"Easton OH","s":"OH","num":"1160"},{"n":"Liberty Township","s":"OH","num":"1632"},{"n":"North Canton","s":"OH","num":"1635"},{"n":"Perrysburg","s":"OH","num":"1194"},{"n":"NW Columbus","s":"OH","num":"1243"},{"n":"Strongsville","s":"OH","num":"625"},{"n":"Toledo","s":"OH","num":"1007"},{"n":"Moore","s":"OK","num":"1444"},{"n":"Oklahoma City","s":"OK","num":"1350"},{"n":"North Tulsa","s":"OK","num":"1640"},{"n":"Tulsa","s":"OK","num":"1207"},{"n":"Albany","s":"OR","num":"682"},{"n":"Aloha","s":"OR","num":"9"},{"n":"Bend","s":"OR","num":"1696"},{"n":"Central Point","s":"OR","num":"1287"},{"n":"Clackamas","s":"OR","num":"97"},{"n":"Eugene","s":"OR","num":"17"},{"n":"Hillsboro","s":"OR","num":"692"},{"n":"Portland","s":"OR","num":"2"},{"n":"Roseburg","s":"OR","num":"1073"},{"n":"Salem","s":"OR","num":"1492"},{"n":"Tigard","s":"OR","num":"111"},{"n":"Warrenton","s":"OR","num":"1059"},{"n":"Wilsonville","s":"OR","num":"766"},{"n":"Allentown","s":"PA","num":"1211"},{"n":"Cranberry Township","s":"PA","num":"328"},{"n":"Concordville","s":"PA","num":"1114"},{"n":"Harrisburg","s":"PA","num":"327"},{"n":"Homestead","s":"PA","num":"649"},{"n":"King Of Prussia","s":"PA","num":"245"},{"n":"Lancaster PA","s":"PA","num":"317"},{"n":"Mechanicsburg","s":"PA","num":"1719"},{"n":"Montgomeryville","s":"PA","num":"248"},{"n":"Robinson","s":"PA","num":"332"},{"n":"Sanatoga","s":"PA","num":"1081"},{"n":"Bucks County","s":"PA","num":"1103"},{"n":"Charleston","s":"SC","num":"360"},{"n":"Columbia SC","s":"SC","num":"1232"},{"n":"Greenville","s":"SC","num":"1005"},{"n":"Indian Land","s":"SC","num":"1714"},{"n":"Mt Pleasant","s":"SC","num":"1319"},{"n":"Myrtle Beach","s":"SC","num":"338"},{"n":"Spartanburg","s":"SC","num":"1008"},{"n":"Sioux Falls","s":"SD","num":"1159"},{"n":"Brentwood TN","s":"TN","num":"386"},{"n":"NE Memphis","s":"TN","num":"352"},{"n":"Hendersonville","s":"TN","num":"1659"},{"n":"Farragut","s":"TN","num":"1116"},{"n":"SE Memphis","s":"TN","num":"353"},{"n":"Mt Juliet","s":"TN","num":"1686"},{"n":"Murfreesboro","s":"TN","num":"1448"},{"n":"W Nashville","s":"TN","num":"630"},{"n":"Allen","s":"TX","num":"1739"},{"n":"Arlington","s":"TX","num":"668"},{"n":"Austin","s":"TX","num":"681"},{"n":"S Austin","s":"TX","num":"641"},{"n":"Cedar Park TX","s":"TX","num":"1152"},{"n":"College Station","s":"TX","num":"1614"},{"n":"Woodlands","s":"TX","num":"1189"},{"n":"Cypress TX","s":"TX","num":"1208"},{"n":"Dallas","s":"TX","num":"1266"},{"n":"Dallas Bus Ctr","s":"TX","num":"655"},{"n":"Duncanville","s":"TX","num":"636"},{"n":"El Paso","s":"TX","num":"768"},{"n":"Forney","s":"TX","num":"1771"},{"n":"Fort Worth","s":"TX","num":"489"},{"n":"N Fort Worth","s":"TX","num":"1173"},{"n":"Frisco","s":"TX","num":"1097"},{"n":"Georgetown","s":"TX","num":"1385"},{"n":"Bunker Hill","s":"TX","num":"680"},{"n":"Galleria","s":"TX","num":"1018"},{"n":"Willowbrook","s":"TX","num":"675"},{"n":"Humble","s":"TX","num":"1228"},{"n":"W Katy","s":"TX","num":"1167"},{"n":"Kyle","s":"TX","num":"1629"},{"n":"Lewisville","s":"TX","num":"683"},{"n":"Liberty Hill","s":"TX","num":"1767"},{"n":"Lubbock TX","s":"TX","num":"1163"},{"n":"McKinney","s":"TX","num":"1284"},{"n":"Midland TX","s":"TX","num":"1756"},{"n":"Pearland","s":"TX","num":"1221"},{"n":"Pflugerville","s":"TX","num":"1322"},{"n":"Pharr","s":"TX","num":"1108"},{"n":"E Plano","s":"TX","num":"664"},{"n":"W Plano","s":"TX","num":"684"},{"n":"Prosper","s":"TX","num":"1694"},{"n":"Richmond TX","s":"TX","num":"1697"},{"n":"Rockwall","s":"TX","num":"1049"},{"n":"NW San Antonio","s":"TX","num":"689"},{"n":"Sonterra Park","s":"TX","num":"693"},{"n":"W San Antonio","s":"TX","num":"1449"},{"n":"Selma","s":"TX","num":"1006"},{"n":"Southlake","s":"TX","num":"669"},{"n":"Stafford Bus Ctr","s":"TX","num":"1487"},{"n":"Sugar Land","s":"TX","num":"1146"},{"n":"Tomball","s":"TX","num":"1687"},{"n":"Weatherford","s":"TX","num":"1735"},{"n":"Webster","s":"TX","num":"1330"},{"n":"Lehi","s":"UT","num":"733"},{"n":"Logan","s":"UT","num":"1633"},{"n":"Murray","s":"UT","num":"764"},{"n":"South Ogden","s":"UT","num":"770"},{"n":"Orem","s":"UT","num":"484"},{"n":"Riverton","s":"UT","num":"1441"},{"n":"St George","s":"UT","num":"672"},{"n":"Salt Lake City","s":"UT","num":"113"},{"n":"West Valley","s":"UT","num":"622"},{"n":"Sandy","s":"UT","num":"487"},{"n":"Saratoga Springs","s":"UT","num":"1383"},{"n":"South Jordan","s":"UT","num":"1019"},{"n":"Spanish Fork","s":"UT","num":"1118"},{"n":"S St George","s":"UT","num":"1764"},{"n":"Syracuse UT","s":"UT","num":"1796"},{"n":"Bountiful","s":"UT","num":"735"},{"n":"Mt Vernon","s":"VA","num":"1115"},{"n":"Pentagon City","s":"VA","num":"233"},{"n":"Chantilly","s":"VA","num":"334"},{"n":"Charlottesville","s":"VA","num":"1184"},{"n":"Fairfax","s":"VA","num":"204"},{"n":"Fredericksburg","s":"VA","num":"340"},{"n":"W Henrico","s":"VA","num":"205"},{"n":"Harrisonburg","s":"VA","num":"238"},{"n":"Leesburg","s":"VA","num":"337"},{"n":"Manassas","s":"VA","num":"225"},{"n":"Newport News","s":"VA","num":"247"},{"n":"Norfolk","s":"VA","num":"202"},{"n":"Chesterfield","s":"VA","num":"1089"},{"n":"Newington","s":"VA","num":"227"},{"n":"Sterling","s":"VA","num":"218"},{"n":"Winchester","s":"VA","num":"239"},{"n":"Potomac Mills","s":"VA","num":"626"},{"n":"Colchester","s":"VT","num":"314"},{"n":"Bellingham","s":"WA","num":"1216"},{"n":"Bonney Lake","s":"WA","num":"1278"},{"n":"Burlington WA","s":"WA","num":"662"},{"n":"E Vancouver WA","s":"WA","num":"1086"},{"n":"Clarkston","s":"WA","num":"103"},{"n":"Covington WA","s":"WA","num":"1029"},{"n":"Wenatchee","s":"WA","num":"112"},{"n":"Everett WA","s":"WA","num":"114"},{"n":"Federal Way","s":"WA","num":"61"},{"n":"Fife Bus Ctr","s":"WA","num":"767"},{"n":"Gig Harbor","s":"WA","num":"624"},{"n":"Issaquah","s":"WA","num":"110"},{"n":"Kennewick","s":"WA","num":"486"},{"n":"Kirkland","s":"WA","num":"8"},{"n":"Lacey","s":"WA","num":"740"},{"n":"Lake Stevens","s":"WA","num":"1588"},{"n":"Lynnwood","s":"WA","num":"1190"},{"n":"Lynnwood Bus Ctr","s":"WA","num":"115"},{"n":"Marysville WA","s":"WA","num":"642"},{"n":"Puyallup","s":"WA","num":"660"},{"n":"Redmond","s":"WA","num":"1225"},{"n":"Richland","s":"WA","num":"1718"},{"n":"Ridgefield","s":"WA","num":"1703"},{"n":"Seattle","s":"WA","num":"1"},{"n":"Sequim","s":"WA","num":"639"},{"n":"Aurora Village","s":"WA","num":"106"},{"n":"Silverdale","s":"WA","num":"13"},{"n":"N Spokane","s":"WA","num":"1298"},{"n":"Spokane","s":"WA","num":"670"},{"n":"Tacoma","s":"WA","num":"95"},{"n":"Tukwila","s":"WA","num":"6"},{"n":"Tumwater","s":"WA","num":"64"},{"n":"Union Gap","s":"WA","num":"1013"},{"n":"Vancouver WA","s":"WA","num":"772"},{"n":"Woodinville","s":"WA","num":"747"},{"n":"Bellevue (Green Bay)","s":"WI","num":"1162"},{"n":"Eau Claire","s":"WI","num":"1664"},{"n":"Grafton","s":"WI","num":"628"},{"n":"Grand Chute","s":"WI","num":"1222"},{"n":"Menomonee FallsW","s":"WI","num":"1209"},{"n":"Middleton","s":"WI","num":"1020"},{"n":"New Berlin","s":"WI","num":"1212"},{"n":"Pewaukee","s":"WI","num":"1101"},{"n":"Pleasant Prairie","s":"WI","num":"1198"},{"n":"Sun Prairie","s":"WI","num":"1121"},{"n":"Verona","s":"WI","num":"1491"},{"n":"E Bayamon","s":"PR","num":"363"},{"n":"Carolina","s":"PR","num":"335"},{"n":"Caguas","s":"PR","num":"365"},{"n":"Puerto Rico Depot","s":"PR","num":"1339"},{"n":"Puerto Rico Home Showroom","s":"PR","num":"1622"}];
+
+(function() {
+  const STORAGE_KEY = 'costco-tracker-state';
+  let state = { total: COSTCO_US.length, visits: [] };
+  let selectedWarehouse = null; // { name, state, num } when picked from the directory
+
+  const els = {
+    pct: document.getElementById('pct-display'),
+    gridPctLabel: document.getElementById('grid-pct-label'),
+    visitedCount: document.getElementById('visited-count'),
+    totalCount: document.getElementById('total-count'),
+    statesCount: document.getElementById('states-count'),
+    grid: document.getElementById('pallet-grid'),
+    logList: document.getElementById('log-list'),
+    logCountLabel: document.getElementById('log-count-label'),
+    inputSearch: document.getElementById('input-search'),
+    inputState: document.getElementById('input-state'),
+    inputDate: document.getElementById('input-date'),
+    inputTotal: document.getElementById('input-total'),
+    btnAdd: document.getElementById('btn-add'),
+    todayDate: document.getElementById('today-date'),
+    dropdown: document.getElementById('dropdown'),
+    selectedChip: document.getElementById('selected-chip'),
+    selectedChipText: document.getElementById('selected-chip-text'),
+    clearChip: document.getElementById('clear-chip'),
+    validationNote: document.getElementById('validation-note'),
+    validationText: document.getElementById('validation-text'),
+    validationSuggestions: document.getElementById('validation-suggestions'),
+    btnLogAnyway: document.getElementById('btn-log-anyway'),
+    stateBrowseSelect: document.getElementById('state-browse-select'),
+    browseGrid: document.getElementById('browse-grid'),
+    browsePlaceholder: document.getElementById('browse-placeholder'),
+    browseCount: document.getElementById('browse-count'),
+  };
+
+  let pendingUnverified = null; // { name, state, date } held while the validation note is open
+
+  const todayISO = new Date().toISOString().slice(0,10);
+  els.inputDate.value = todayISO;
+  els.todayDate.textContent = 'Updated ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+  const CELL_COUNT = 100;
+  for (let i = 0; i < CELL_COUNT; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    els.grid.appendChild(cell);
+  }
+
+  // ---------- Directory search ----------
+  // Smallest edit distance between `query` and any substring of `text` close to
+  // query's length — lets a typo anywhere in a longer name still surface a match.
+  function minWindowDistance(query, text) {
+    const q = query.length;
+    if (text.length <= q + 2) return levenshtein(query, text);
+    let best = Infinity;
+    const minLen = Math.max(1, q - 2);
+    const maxLen = q + 2;
+    for (let start = 0; start <= text.length - minLen; start++) {
+      for (let len = minLen; len <= maxLen && start + len <= text.length; len++) {
+        const d = levenshtein(query, text.substr(start, len));
+        if (d < best) best = d;
+        if (best === 0) return 0;
+      }
+    }
+    return best;
+  }
+
+  function searchDirectory(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    if (/^[a-z]{2}$/.test(q)) {
+      return COSTCO_US.filter(w => w.s.toLowerCase() === q).slice(0, 8);
+    }
+
+    const fuzzyThreshold = Math.max(1, Math.floor(q.length / 3));
+    const scored = [];
+    for (const w of COSTCO_US) {
+      const nameLower = w.n.toLowerCase();
+      if (nameLower.includes(q)) {
+        scored.push({ w, tier: 0, dist: nameLower.startsWith(q) ? 0 : 1 });
+        continue;
+      }
+      if (w.s.toLowerCase() === q) {
+        scored.push({ w, tier: 0, dist: 2 });
+        continue;
+      }
+      const d = minWindowDistance(q, nameLower);
+      if (d <= fuzzyThreshold) {
+        scored.push({ w, tier: 1, dist: d });
+      }
+    }
+    scored.sort((a, b) => a.tier - b.tier || a.dist - b.dist || a.w.n.localeCompare(b.w.n));
+    return scored.slice(0, 8).map(s => s.w);
+  }
+
+  function renderDropdown(matches) {
+    if (matches.length === 0) {
+      els.dropdown.innerHTML = '<div class="dropdown-empty">No matches in the directory — you can still log it as a custom entry below.</div>';
+      els.dropdown.classList.add('open');
+      return;
+    }
+    els.dropdown.innerHTML = matches.map((w, i) =>
+      '<div class="dropdown-item" data-idx="' + i + '">' +
+        '<span class="dd-name">' + escapeHtml(w.n) + '</span>' +
+        '<span class="dd-meta">' + w.s + ' · #' + w.num + '</span>' +
+      '</div>'
+    ).join('');
+    els.dropdown.classList.add('open');
+    Array.from(els.dropdown.children).forEach((child, i) => {
+      child.addEventListener('click', () => selectWarehouse(matches[i]));
+    });
+  }
+
+  function selectWarehouse(w) {
+    selectedWarehouse = w;
+    els.inputSearch.value = w.n;
+    els.inputState.value = w.s;
+    els.dropdown.classList.remove('open');
+    els.selectedChipText.textContent = w.n + ', ' + w.s + ' — Store #' + w.num;
+    els.selectedChip.classList.add('show');
+    hideValidation();
+  }
+
+  function clearSelection() {
+    selectedWarehouse = null;
+    els.selectedChip.classList.remove('show');
+  }
+
+  els.clearChip.addEventListener('click', () => {
+    clearSelection();
+    els.inputSearch.value = '';
+    els.inputState.value = '';
+    els.inputSearch.focus();
+  });
+
+  els.inputSearch.addEventListener('input', () => {
+    clearSelection();
+    hideValidation();
+    const matches = searchDirectory(els.inputSearch.value);
+    if (els.inputSearch.value.trim()) {
+      renderDropdown(matches);
+    } else {
+      els.dropdown.classList.remove('open');
+    }
+  });
+
+  els.inputSearch.addEventListener('focus', () => {
+    if (els.inputSearch.value.trim() && !selectedWarehouse) {
+      renderDropdown(searchDirectory(els.inputSearch.value));
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) {
+      els.dropdown.classList.remove('open');
+    }
+  });
+
+  // ---------- Validation for free-typed entries ----------
+  function hideValidation() {
+    els.validationNote.classList.remove('show');
+    pendingUnverified = null;
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({length: m+1}, () => new Array(n+1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i-1] === b[j-1]
+          ? dp[i-1][j-1]
+          : 1 + Math.min(dp[i-1][j-1], dp[i-1][j], dp[i][j-1]);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function findClosest(name, stateVal) {
+    const pool = stateVal
+      ? COSTCO_US.filter(w => w.s.toLowerCase() === stateVal.toLowerCase())
+      : COSTCO_US;
+    return pool
+      .map(w => ({ w, dist: levenshtein(name.toLowerCase(), w.n.toLowerCase()) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 3)
+      .map(x => x.w);
+  }
+
+  function exactMatch(name, stateVal) {
+    return COSTCO_US.find(w =>
+      w.n.toLowerCase() === name.toLowerCase() &&
+      (!stateVal || w.s.toLowerCase() === stateVal.toLowerCase())
+    );
+  }
+
+  function showValidation(name, stateVal) {
+    pendingUnverified = { name, state: stateVal, date: els.inputDate.value || todayISO };
+    const suggestions = findClosest(name, stateVal);
+    els.validationText.textContent = "That doesn't exactly match a warehouse in the directory.";
+    els.validationSuggestions.innerHTML = suggestions.map(w =>
+      '<button type="button" class="suggestion-btn" data-name="' + escapeHtml(w.n) + '" data-state="' + w.s + '" data-num="' + w.num + '">' +
+        escapeHtml(w.n) + ' (' + w.s + ')' +
+      '</button>'
+    ).join('');
+    Array.from(els.validationSuggestions.children).forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectWarehouse({ n: btn.dataset.name, s: btn.dataset.state, num: btn.dataset.num });
+      });
+    });
+    els.validationNote.classList.add('show');
+  }
+
+  els.btnLogAnyway.addEventListener('click', async () => {
+    if (!pendingUnverified) return;
+    const entry = {
+      id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+      name: pendingUnverified.name,
+      state: pendingUnverified.state,
+      num: null,
+      matched: false,
+      date: pendingUnverified.date,
+    };
+    state.visits.push(entry);
+    els.inputSearch.value = '';
+    els.inputState.value = '';
+    clearSelection();
+    hideValidation();
+    await save();
+    render();
+    els.inputSearch.focus();
+  });
+
+  // ---------- Persistence ----------
+  // Uses plain localStorage so this works on GitHub Pages / any static host.
+  // Data lives in THIS browser only — use Export/Import below to move it.
+  async function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.total = parsed.total || COSTCO_US.length;
+        state.visits = Array.isArray(parsed.visits) ? parsed.visits : [];
+      }
+    } catch (e) {
+      // no existing data yet, or it was corrupted — start fresh
+    }
+    els.inputTotal.value = state.total;
+    render();
+  }
+
+  async function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error('Storage save failed', e);
+      alert('Could not save — your browser storage may be full or blocked (e.g. private browsing mode).');
+    }
+  }
+
+  // ---------- Export / Import ----------
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'costco-tracker-' + todayISO + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('btn-import').addEventListener('click', () => {
+    document.getElementById('file-import').click();
+  });
+
+  document.getElementById('file-import').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.visits)) throw new Error('Not a valid tracker export');
+      const merge = confirm(
+        'Import ' + parsed.visits.length + ' entries.\n\n' +
+        'OK = merge with your current log (skips duplicate store numbers)\n' +
+        'Cancel = replace your current log entirely'
+      );
+      if (merge) {
+        const existingIds = new Set(state.visits.map(v => v.num || v.name + v.state));
+        const toAdd = parsed.visits.filter(v => !existingIds.has(v.num || v.name + v.state));
+        state.visits = state.visits.concat(toAdd);
+      } else {
+        state.visits = parsed.visits;
+        state.total = parsed.total || state.total;
+      }
+      await save();
+      render();
+    } catch (err) {
+      alert('Could not read that file — make sure it\'s a JSON export from this tracker.');
+    }
+    e.target.value = '';
+  });
+
+  // ---------- Render ----------
+  function render() {
+    const visitedN = state.visits.length;
+    const total = Math.max(parseInt(state.total, 10) || 1, 1);
+    const pct = (visitedN / total) * 100;
+    const pctRounded = Math.round(pct * 10) / 10;
+
+    els.pct.innerHTML = pctRounded.toFixed(1) + '<span>%</span>';
+    els.gridPctLabel.textContent = pctRounded.toFixed(1) + '%';
+    els.visitedCount.textContent = visitedN;
+    els.totalCount.textContent = total;
+
+    const statesVisited = new Set(state.visits.map(v => (v.state || '').toUpperCase()).filter(Boolean));
+    els.statesCount.textContent = statesVisited.size;
+
+    const filledCells = Math.round((pct / 100) * CELL_COUNT);
+    const cells = els.grid.children;
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].classList.toggle('filled', i < filledCells);
+    }
+
+    renderLog();
+    renderBrowseGrid();
+  }
+
+  function renderLog() {
+    els.logCountLabel.textContent = state.visits.length + ' entries';
+    if (state.visits.length === 0) {
+      els.logList.innerHTML = '<div class="empty-state">No warehouses logged yet. Search the directory above to add your first one.</div>';
+      return;
+    }
+    const sorted = [...state.visits].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    els.logList.innerHTML = sorted.map((v, idx) => {
+      const dateLabel = v.date ? new Date(v.date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+      const badge = v.matched
+        ? '<span class="log-badge matched">✓ Directory #' + v.num + '</span>'
+        : '<span class="log-badge unverified">Unverified</span>';
+      return '<div class="log-entry" data-id="' + v.id + '">' +
+        '<span class="log-index">' + String(sorted.length - idx).padStart(2,'0') + '</span>' +
+        '<span class="log-name">' + escapeHtml(v.name) + '</span>' +
+        '<span class="log-state">' + escapeHtml((v.state || '').toUpperCase() || '—') + '</span>' +
+        badge +
+        '<button class="log-delete" data-id="' + v.id + '" title="Remove">✕</button>' +
+      '</div>';
+    }).join('');
+
+    els.logList.querySelectorAll('.log-delete').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        state.visits = state.visits.filter(v => v.id !== id);
+        await save();
+        render();
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  // ---------- Add flow ----------
+  async function addVisit() {
+    const typedName = els.inputSearch.value.trim();
+    const typedState = els.inputState.value.trim();
+    const dateVal = els.inputDate.value || todayISO;
+
+    if (!typedName) {
+      els.inputSearch.focus();
+      return;
+    }
+
+    let entry;
+    if (selectedWarehouse) {
+      entry = {
+        name: selectedWarehouse.n,
+        state: selectedWarehouse.s,
+        num: selectedWarehouse.num,
+        matched: true,
+      };
+    } else {
+      const exact = exactMatch(typedName, typedState);
+      if (exact) {
+        entry = { name: exact.n, state: exact.s, num: exact.num, matched: true };
+      } else {
+        showValidation(typedName, typedState);
+        return; // wait for the person to confirm a suggestion or resolve the mismatch
+      }
+    }
+
+    entry.id = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    entry.date = dateVal;
+    state.visits.push(entry);
+
+    els.inputSearch.value = '';
+    els.inputState.value = '';
+    clearSelection();
+    hideValidation();
+    await save();
+    render();
+    els.inputSearch.focus();
+  }
+
+  els.btnAdd.addEventListener('click', addVisit);
+  els.inputSearch.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addVisit(); } });
+  els.inputState.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addVisit(); } });
+
+  els.inputTotal.addEventListener('change', async () => {
+    const val = parseInt(els.inputTotal.value, 10);
+    state.total = (val && val > 0) ? val : COSTCO_US.length;
+    await save();
+    render();
+  });
+
+  // ---------- Browse by state ----------
+  function populateStateSelect() {
+    const counts = {};
+    for (const w of COSTCO_US) counts[w.s] = (counts[w.s] || 0) + 1;
+    const stateCodes = Object.keys(counts).sort();
+    for (const code of stateCodes) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = code + ' (' + counts[code] + ')';
+      els.stateBrowseSelect.appendChild(opt);
+    }
+  }
+
+  function loggedNumsSet() {
+    return new Set(state.visits.map(v => v.num).filter(Boolean));
+  }
+
+  function renderBrowseGrid() {
+    const code = els.stateBrowseSelect.value;
+    if (!code) {
+      els.browseGrid.innerHTML = '';
+      els.browseCount.textContent = '';
+      els.browsePlaceholder.style.display = 'block';
+      return;
+    }
+    els.browsePlaceholder.style.display = 'none';
+    const list = COSTCO_US.filter(w => w.s === code).sort((a, b) => a.n.localeCompare(b.n));
+    const logged = loggedNumsSet();
+    els.browseCount.textContent = list.length + ' in ' + code;
+    els.browseGrid.innerHTML = list.map(w => {
+      const isLogged = logged.has(w.num);
+      return '<div class="browse-item' + (isLogged ? ' logged' : '') + '" data-num="' + w.num + '">' +
+        '<span class="bi-name">' + escapeHtml(w.n) + '</span>' +
+        '<span class="bi-num">' + (isLogged ? '✓ ' : '#') + w.num + '</span>' +
+      '</div>';
+    }).join('');
+    Array.from(els.browseGrid.children).forEach(item => {
+      item.addEventListener('click', () => {
+        const w = list.find(x => x.num === item.dataset.num);
+        selectWarehouse(w);
+        els.inputSearch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        els.inputSearch.focus();
+      });
+    });
+  }
+
+  els.stateBrowseSelect.addEventListener('change', renderBrowseGrid);
+  populateStateSelect();
+
+  load();
+})();
+</script>
+</body>
+</html>
